@@ -61,12 +61,9 @@ EFI_STATUS theia_efi_relocate(long load_base, Elf64_Dyn* dyn) {
 
     // DT_RELA requires DT_RELASZ and DT_RELAENT to also be present
     if(relocation_table == 0 || relocation_table_size == 0 || relocation_entry_size == 0) return EFI_LOAD_ERROR;
-    if(relocation_table_size % relocation_entry_size != 0) return EFI_LOAD_ERROR;
 
-    size_t relocation_count = relocation_table_size / relocation_entry_size;
-
-    for(size_t i = 0; i < relocation_count; ++i) {
-        Elf64_Rela* relocation = (Elf64_Rela*) (relocation_table + (i * relocation_entry_size));
+    for(size_t offset = 0; offset + relocation_entry_size <= relocation_table_size; offset += relocation_entry_size) {
+        Elf64_Rela* relocation = (Elf64_Rela*) (relocation_table + offset);
         uint64_t type = ELF64_R_TYPE(relocation->r_info);
 
         switch(type) {
