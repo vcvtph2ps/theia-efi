@@ -19,11 +19,14 @@
 
 .equ IMAGE_FILE_MACHINE_AMD64, 0x8664
 .equ IMAGE_FILE_MACHINE_RISCV64, 0x5064
+.equ IMAGE_FILE_MACHINE_IA64, 0x0200
 
 #if defined(__x86_64__)
 #define IMAGE_FILE_MACHINE IMAGE_FILE_MACHINE_AMD64
 #elif defined(__riscv) && __riscv_xlen == 64
 #define IMAGE_FILE_MACHINE IMAGE_FILE_MACHINE_RISCV64
+#elif defined(__ia64__)
+#define IMAGE_FILE_MACHINE IMAGE_FILE_MACHINE_IA64
 #endif
 
 dos_header:

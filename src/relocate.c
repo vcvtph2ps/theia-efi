@@ -27,9 +27,12 @@ typedef struct {
 
 #define R_X86_64_NONE 0
 #define R_RISCV_NONE 0
+#define R_IA64_NONE 0
 
 #define R_X86_64_RELATIVE 8
 #define R_RISCV_RELATIVE 3
+#define R_IA64_REL32LSB 109
+#define R_IA64_REL64LSB 111
 
 #if defined(__x86_64__)
 #define RELOC_NONE R_X86_64_NONE
@@ -37,6 +40,10 @@ typedef struct {
 #elif defined(__riscv) && __riscv_xlen == 64
 #define RELOC_NONE R_RISCV_NONE
 #define RELOC_RELATIVE R_RISCV_RELATIVE
+#elif defined(__ia64__)
+#define RELOC_NONE R_IA64_NONE
+#define RELOC_RELATIVE_32 R_IA64_REL32LSB
+#define RELOC_RELATIVE R_IA64_REL64LSB
 #endif
 
 EFI_STATUS theia_efi_relocate(long load_base, Elf64_Dyn* dyn) {
@@ -68,6 +75,13 @@ EFI_STATUS theia_efi_relocate(long load_base, Elf64_Dyn* dyn) {
 
         switch(type) {
             case RELOC_NONE: break;
+#ifdef RELOC_RELATIVE_32
+            case RELOC_RELATIVE_32:
+                if(relocation->r_offset < 0x1000) { return EFI_LOAD_ERROR; }
+                uint32_t* target32 = (uint32_t*) (load_base + relocation->r_offset);
+                *target32 = (uint32_t) (load_base + relocation->r_addend);
+                break;
+#endif
             case RELOC_RELATIVE:
                 if(relocation->r_offset < 0x1000) { return EFI_LOAD_ERROR; }
                 uintptr_t* target = (uintptr_t*) (load_base + relocation->r_offset);
