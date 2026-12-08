@@ -33,6 +33,7 @@ typedef struct {
 #define R_RISCV_RELATIVE 3
 #define R_IA64_REL32LSB 109
 #define R_IA64_REL64LSB 111
+#define R_IA64_IPLTLSB 129
 
 #if defined(__x86_64__)
 #define RELOC_NONE R_X86_64_NONE
@@ -44,6 +45,15 @@ typedef struct {
 #define RELOC_NONE R_IA64_NONE
 #define RELOC_RELATIVE_32 R_IA64_REL32LSB
 #define RELOC_RELATIVE R_IA64_REL64LSB
+#define RELOC_IPLT R_IA64_IPLTLSB
+#endif
+
+#if defined(__ia64__)
+static inline uintptr_t ia64_read_gp(void) {
+    uintptr_t gp;
+    __asm__ volatile("mov %0 = r1" : "=r"(gp));
+    return gp;
+}
 #endif
 
 EFI_STATUS theia_efi_relocate(long load_base, Elf64_Dyn* dyn) {
@@ -87,6 +97,15 @@ EFI_STATUS theia_efi_relocate(long load_base, Elf64_Dyn* dyn) {
                 uintptr_t* target = (uintptr_t*) (load_base + relocation->r_offset);
                 *target = load_base + relocation->r_addend;
                 break;
+#ifdef RELOC_IPLT
+            case RELOC_IPLT: {
+                if(relocation->r_offset < 0x1000) { return EFI_LOAD_ERROR; }
+                uintptr_t* descriptor = (uintptr_t*) (load_base + relocation->r_offset);
+                descriptor[0] = load_base + relocation->r_addend;
+                descriptor[1] = ia64_read_gp();
+                break;
+            }
+#endif
             default: return EFI_LOAD_ERROR;
         }
     }
